@@ -85,8 +85,17 @@
               <p class="decl-sub">{{ questionnaireData.length }} Question{{ questionnaireData.length > 1 ? 's' : '' }}</p>
             </div>
           </div>
-          <div class="decl-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M6 18 18 6"/><path d="M9 6h9v9"/></svg>
+          <div class="decl-right">
+            @if (qnaScore; as score) {
+              <div class="score-card" aria-label="Safety Assessment Score">
+                <p class="score-card__label">Safety Assessment Score</p>
+                <p class="score-card__value">{{ score.percent }}%</p>
+                <p class="score-card__sub">{{ score.correct }} / {{ score.total }} correct</p>
+              </div>
+            }
+            <div class="decl-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 18 18 6"/><path d="M9 6h9v9"/></svg>
+            </div>
           </div>
         </article>
       }

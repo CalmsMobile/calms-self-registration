@@ -217,6 +217,21 @@ export class AppointmentApprovalComponent implements OnInit, OnDestroy {
     return text.length > 100 ? text.substring(0, 100) + '...' : text;
   }
 
+  /**
+   * Safety assessment score from GetVisitorQuestionariesByAppointmentId. The API repeats
+   * TotalQuestions / CorrectAnswers / ScorePercent on every row, so read the first row
+   * that carries them. Null when there are no gradable questions.
+   */
+  get qnaScore(): { percent: number; correct: number; total: number } | null {
+    const row = this.questionnaireData.find((q: any) => Number(q?.TotalQuestions) > 0);
+    if (!row) return null;
+    return {
+      percent: Number(row.ScorePercent) || 0,
+      correct: Number(row.CorrectAnswers) || 0,
+      total: Number(row.TotalQuestions),
+    };
+  }
+
   isQnaCorrect(item: any): boolean {
     const selected = (item.Answer || '').split(',').map((s: string) => s.trim()).filter(Boolean);
     const correct  = (item.CrtAnswers || '').split(',').map((s: string) => s.trim()).filter(Boolean);
