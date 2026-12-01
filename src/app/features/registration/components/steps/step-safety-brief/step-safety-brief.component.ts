@@ -30,6 +30,7 @@ export class StepSafetyBriefComponent implements OnInit, AfterViewInit, OnDestro
   isReplaying = false; // Track if user is replaying video
   isPausedMidVideo = false; // Track if video was paused due to visibility/focus loss
   isPlaying = false;        // mirrors the video's play/pause state for the toggle button
+  isVideoLoading = false;   // true while the video is loading/buffering — shows the pacman loader
   private cursorHideTimer?: ReturnType<typeof setTimeout>;
   videoDuration = 0;       // total duration in seconds (loaded from metadata)
   currentTime = 0;         // current playback position in seconds
@@ -120,6 +121,15 @@ export class StepSafetyBriefComponent implements OnInit, AfterViewInit, OnDestro
       this.videoDuration = video.duration || 0;
     });
 
+    // Pacman loader: turned on by startPlayback() and by 'waiting' (playback stalled for data,
+    // e.g. a large video on a slow link); off as soon as frames play or playback stops.
+    // Not shown before Play is pressed — iOS Safari loads nothing until then, so a pre-play
+    // loader would never clear.
+    const setLoading = (loading: boolean) => this.ngZone.run(() => this.isVideoLoading = loading);
+    video.addEventListener('waiting', () => setLoading(true));
+    ['playing', 'pause', 'ended', 'error']
+      .forEach(evt => video.addEventListener(evt, () => setLoading(false)));
+
     video.addEventListener('timeupdate', () => {
       this.currentTime = video.currentTime || 0;
     });
@@ -143,6 +153,13 @@ export class StepSafetyBriefComponent implements OnInit, AfterViewInit, OnDestro
     if (!video || this.videoEnded || this.showPlayButton) return;
     if (video.paused) {
       video.play().catch(err => console.error('Resume failed:', err));
+      // The video always plays fullscreen. If the user left fullscreen while paused
+      // (Esc / back gesture), go back in — requested here, inside the click, because
+      // browsers only allow fullscreen from a user gesture.
+      const inFullscreen = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      if (!inFullscreen) {
+        this.requestFullscreen(this.videoContainer.nativeElement);
+      }
     } else {
       video.pause();
     }
@@ -174,6 +191,12 @@ export class StepSafetyBriefComponent implements OnInit, AfterViewInit, OnDestro
       
       // If exiting fullscreen, ensure scroll is enabled
       if (!isCurrentlyFullscreen) {
+        // The video only plays fullscreen: leaving it (Esc / back gesture) pauses playback.
+        // Resuming via the toggle re-enters fullscreen (see togglePlayPause).
+        const video = this.videoElement?.nativeElement;
+        if (video && !video.paused && !video.ended) {
+          video.pause();
+        }
         console.log('Fullscreen exited - enabling scroll');
         setTimeout(() => this.enableBodyScroll(), 0);
         setTimeout(() => this.enableBodyScroll(), 100);
@@ -202,16 +225,30 @@ export class StepSafetyBriefComponent implements OnInit, AfterViewInit, OnDestro
       }
       this.isPausedMidVideo = false;
 
-      // Must be triggered by user gesture
-      await video.play();
+      // Show the loader until the first frame plays ('playing' clears it). Without this a
+      // large video shows a black screen while the first chunk downloads.
+      if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+        this.isVideoLoading = true;
+      }
 
+      // Start playback AND request fullscreen synchronously, inside the click. Both need a
+      // user gesture; awaiting play() first meant fullscreen was only requested once the
+      // video started — for a large video that is after the browser's ~5s gesture window,
+      // so requestFullscreen was rejected and the video played inline.
+      const playPromise = video.play();
       // Always enter fullscreen (first play or replay)
-      await this.requestFullscreen(container);
+      const fullscreenPromise = this.requestFullscreen(container);
+
+      await playPromise;
+      await fullscreenPromise;
       // Hide cursor after 3 seconds of no movement (for desktop)
       this.showCursorTemporarily();
 
     } catch (error) {
       console.error('Playback failed:', error);
+      // Fullscreen was requested alongside play — don't leave the user stuck in it.
+      this.exitFullscreen();
+      this.isVideoLoading = false;
       this.showPlayButton = true;
       this.showMessage({
         severity: 'error',

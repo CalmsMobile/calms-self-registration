@@ -247,6 +247,89 @@
   }
 }
 
+/* ===== VIDEO LOADING (PACMAN) ===== */
+// Same pacman as the wizard/NDA loaders, scoped to the video area so it also
+// shows in fullscreen (the container is the fullscreen element).
+.video-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+
+  .loader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pacman {
+    position: relative;
+    width: 56px;
+    height: 56px;
+
+    .top,
+    .bottom {
+      position: absolute;
+      left: 0;
+      width: 56px;
+      height: 28px;
+      background: var(--primary);
+    }
+
+    .top {
+      top: 0;
+      border-radius: 56px 56px 0 0;
+      transform-origin: center bottom;
+      animation: vlTopMouth 0.45s infinite ease-in-out;
+    }
+
+    .bottom {
+      bottom: 0;
+      border-radius: 0 0 56px 56px;
+      transform-origin: center top;
+      animation: vlBottomMouth 0.45s infinite ease-in-out;
+    }
+  }
+
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: -2px;
+  }
+
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--primary);
+    animation: vlDotFeed 1s infinite linear;
+
+    &:nth-child(2) { animation-delay: 0.25s; }
+    &:nth-child(3) { animation-delay: 0.5s; }
+    &:nth-child(4) { animation-delay: 0.75s; }
+  }
+}
+
+@keyframes vlTopMouth {
+  0%, 100% { transform: rotate(0deg); }
+  50%       { transform: rotate(-35deg); }
+}
+
+@keyframes vlBottomMouth {
+  0%, 100% { transform: rotate(0deg); }
+  50%       { transform: rotate(35deg); }
+}
+
+@keyframes vlDotFeed {
+  0%   { transform: translateX(0);     opacity: 1; }
+  100% { transform: translateX(-34px); opacity: 0; }
+}
+
 /* ===== PLAY BUTTON ===== */
 .play-button {
   position: absolute;

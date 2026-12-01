@@ -53,6 +53,23 @@
       </div>
       }
 
+      @if (isVideoLoading && !(videoEnded && showReplay)) {
+      <div class="video-loader" role="status" aria-label="Loading video">
+        <div class="loader">
+          <div class="pacman">
+            <div class="top"></div>
+            <div class="bottom"></div>
+          </div>
+          <div class="dots">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+          </div>
+        </div>
+      </div>
+      }
+
       @if (showPlayButton) {
       <button #playButton class="play-button" (click)="startPlayback()">
         <i class="pi pi-play"></i>
