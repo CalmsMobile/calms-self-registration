@@ -1232,9 +1232,13 @@ export class HomePageComponent implements AfterViewChecked {
     return branch ? branch.Branch_Name : '';
   }
 
-  private getCategoryName(categoryId: number): string {
-    const category = this.categories.find(c => c.visitor_ctg_id === categoryId);
-    return category ? category.Name : '';
+  private getCategoryName(categoryId: number | string | null): string {
+    // String compare: the id can arrive as a number or a string (query param, share URL).
+    // GetBranchHostDataForSelf Table2 rows carry visitor_ctg_desc — there is no `Name`
+    // field, so reading only .Name always gave '' and the confirmation page's Visit Type
+    // depended entirely on the master-data fallback.
+    const category = this.categories.find(c => String(c.visitor_ctg_id) === String(categoryId));
+    return category?.visitor_ctg_desc || category?.Name || '';
   }
 
   shouldShowTerms(): boolean {

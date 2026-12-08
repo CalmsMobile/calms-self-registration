@@ -155,6 +155,8 @@ export class WizardService {
     sessionStorage.removeItem('originalQueryString');
     this.currentBranchID = '';
     this.selectedVisitCategory = '';
+    // Reset with the id — otherwise the previous registration's name could be reused.
+    this.selectedVisitCategoryName = '';
     this.currentBranchName = '';
     this.refCode = '';
     this.refCatCode = '';
