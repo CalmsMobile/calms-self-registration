@@ -1143,6 +1143,12 @@ export class HomePageComponent implements AfterViewChecked {
           }
           this.wizardService.setSettings(allSettings);
 
+          // vc link (encrypted category): the app cannot decode vc itself (decryptParam's
+          // atob yields garbage or throws), so selectedCategory holds an unusable value and
+          // the Visit Type / VisitorCategoryId came out empty. The server decrypts vc in this
+          // call and returns the real category id in Table2[0].VisitorCategories.
+          this.applyServerResolvedCategory(allSettings);
+
           // Check if terms are disabled - if so, auto-proceed to wizard
           // _suppressAutoProceed is set during back-nav category restore to prevent jumping.
           // Only auto-proceed once the T&C settings have actually loaded — an unset store
@@ -1230,6 +1236,28 @@ export class HomePageComponent implements AfterViewChecked {
   private getBranchName(branchId: number): string {
     const branch = this.branchList.find(b => b.RefBranchSeqID === branchId);
     return branch ? branch.Branch_Name : '';
+  }
+
+  /**
+   * For vc links, replace the undecodable selectedCategory with the category id the
+   * server resolved from vc (GetVisitorDeclarationSettings → Table2[0].VisitorCategories).
+   * Only applies when the current selection matches no known category, and only when
+   * the server returned a single id (that field holds a comma list in other contexts).
+   */
+  private applyServerResolvedCategory(allSettings: any): void {
+    if (!this.wizardService.refCatCode) return;
+
+    const alreadyValid = this.categories.some(c => String(c.visitor_ctg_id) === String(this.selectedCategory));
+    if (alreadyValid) return;
+
+    const resolvedId = String(allSettings?.Table2?.[0]?.VisitorCategories ?? '').trim();
+    if (!resolvedId || resolvedId.includes(',')) return;
+
+    // Prefer the exact id from the category list when it is loaded.
+    const match = this.categories.find(c => String(c.visitor_ctg_id) === resolvedId);
+    this.selectedCategory = match ? match.visitor_ctg_id : resolvedId;
+    this.wizardService.selectedVisitCategory = this.selectedCategory;
+    console.log('[vc] category resolved by server:', resolvedId, match ? `(${match.visitor_ctg_desc})` : '(not in category list)');
   }
 
   private getCategoryName(categoryId: number | string | null): string {
